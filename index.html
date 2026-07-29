@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="theme-color" content="#232D3F">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<title>Personal Journal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --paper:#EFEAE0;
+    --paper-line:#DCD5C4;
+    --ink:#232D3F;
+    --ink-soft:#5A6478;
+    --moss:#5C7A5C;
+    --moss-deep:#425A42;
+    --clay:#A9613F;
+    --indigo:#4B5680;
+    --gold:#B08A3E;
+    --teal:#3E7C74;
+    --card:#FBF9F4;
+    --danger:#A34A3C;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;background:var(--paper);
+    background-image:repeating-linear-gradient(180deg, transparent, transparent 27px, var(--paper-line) 28px);
+    color:var(--ink);font-family:'Inter',system-ui,sans-serif;min-height:100vh;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px;}
+  header.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:22px;padding-bottom:14px;border-bottom:2px solid var(--ink);}
+  header.top h1{font-family:'Lora',serif;font-weight:600;font-style:italic;font-size:28px;margin:0;}
+  header.top .date{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-soft);}
+  .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .backup-row{display:flex;gap:8px;}
+  .backup-row button{padding:6px 12px;font-size:11.5px;background:var(--card);color:var(--ink);border:1.3px solid var(--ink);}
+  .backup-row button:hover{background:var(--ink);color:var(--card);}
+  .backup-msg{font-size:11px;color:var(--moss-deep);min-height:14px;}
+
+  .tabs{display:flex;gap:6px;margin-bottom:0;flex-wrap:wrap;position:relative;z-index:2;}
+  .tab{
+    font-weight:600;font-size:12.5px;padding:9px 14px 11px;border:2px solid var(--ink);border-bottom:none;
+    border-radius:8px 8px 0 0;background:var(--paper);color:var(--ink-soft);cursor:pointer;
+    transform:translateY(3px);transition:.15s;
+  }
+  .tab[data-c="journal"]{border-color:var(--indigo);}
+  .tab[data-c="dreams"]{border-color:var(--clay);}
+  .tab[data-c="places"]{border-color:var(--moss-deep);}
+  .tab[data-c="skills"]{border-color:var(--gold);}
+  .tab[data-c="daily"]{border-color:var(--teal);}
+  .tab[data-c="income"]{border-color:var(--ink);}
+  .tab[data-c="monthly"]{border-color:var(--danger);}
+  .tab.active{background:var(--card);color:var(--ink);transform:translateY(0);}
+  .tab.active[data-c="journal"]{color:var(--indigo);}
+  .tab.active[data-c="dreams"]{color:var(--clay);}
+  .tab.active[data-c="places"]{color:var(--moss-deep);}
+  .tab.active[data-c="skills"]{color:var(--gold);}
+  .tab.active[data-c="daily"]{color:var(--teal);}
+  .tab.active[data-c="monthly"]{color:var(--danger);}
+
+  .panel{background:var(--card);border:2px solid var(--ink);border-radius:0 8px 8px 8px;padding:22px;min-height:440px;}
+  .panel h2{font-family:'Lora',serif;font-size:19px;margin:0 0 4px;}
+  .panel .sub{color:var(--ink-soft);font-size:13px;margin-bottom:18px;}
+
+  .add-block{border:1.5px solid var(--paper-line);border-radius:8px;padding:14px;margin-bottom:20px;background:#fff;}
+  textarea, input[type=text], input[type=number], select{
+    font-family:'Inter',sans-serif;font-size:14px;border:1.5px solid var(--paper-line);border-radius:6px;
+    padding:9px 11px;background:#fff;color:var(--ink);flex:1;min-width:160px;
+  }
+  textarea{min-height:44px;resize:vertical;width:100%;}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--ink);}
+  button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13px;border:none;border-radius:6px;
+    padding:10px 16px;cursor:pointer;background:var(--ink);color:var(--card);transition:opacity .15s;white-space:nowrap;
+  }
+  button:hover{opacity:.85;}
+  button.ghost{background:transparent;border:1.5px solid var(--ink-soft);color:var(--ink-soft);padding:5px 10px;font-weight:500;font-size:12px;}
+  button.btn-remove{background:var(--danger);color:#fff;border:none;padding:7px 14px;font-size:12.5px;font-weight:700;}
+  button.btn-remove:hover{opacity:.88;}
+
+  .entry{border-left:3px solid var(--paper-line);padding:10px 0 10px 14px;margin-bottom:8px;}
+  .entry .meta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .entry .etitle{font-family:'Lora',serif;font-weight:600;font-size:15px;margin-top:3px;}
+  .entry .content{font-size:14.5px;margin-top:3px;line-height:1.5;white-space:pre-wrap;}
+  .empty{color:var(--ink-soft);font-style:italic;font-size:13.5px;padding:16px 0;}
+
+  /* ---- Dream grid ---- */
+  .dream-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+  .dream-card{
+    border:1.5px solid var(--paper-line);border-radius:12px;padding:18px 14px;background:#fff;
+    cursor:pointer;text-align:center;transition:.15s;position:relative;
+  }
+  .dream-card:hover{border-color:var(--clay);}
+  .dream-card.expanded{grid-column:1/-1;text-align:left;cursor:default;background:#fffdf9;}
+  .dream-card .icon{font-size:26px;margin-bottom:8px;}
+  .dream-card.expanded .icon{display:none;}
+  .dream-card .name{font-family:'Lora',serif;font-weight:600;font-size:14px;line-height:1.3;word-break:break-word;}
+  .dream-card .hint{font-size:10.5px;color:var(--ink-soft);margin-top:8px;}
+  .dream-card .body{display:none;margin-top:14px;}
+  .dream-card.expanded .body{display:block;}
+  .dream-card .del-x{position:absolute;top:6px;right:8px;font-size:11px;color:var(--ink-soft);background:none;border:none;padding:2px 5px;cursor:pointer;}
+  .dream-card .del-x:hover{color:var(--danger);}
+  .dream-card.expanded .head-row{display:flex;justify-content:space-between;align-items:center;}
+
+  /* ---- Collapsible list items (places / skills) ---- */
+  .coll-item{border:1.5px solid var(--paper-line);border-radius:8px;margin-bottom:12px;background:#fff;overflow:hidden;}
+  .coll-header{display:flex;justify-content:space-between;align-items:center;padding:12px 15px;cursor:pointer;gap:10px;}
+  .coll-header .name{font-family:'Lora',serif;font-weight:600;font-size:15px;}
+  .coll-header .right{display:flex;align-items:center;gap:10px;}
+  .coll-body{padding:0 15px 15px;display:none;}
+  .coll-item.expanded .coll-body{display:block;border-top:1px solid var(--paper-line);padding-top:12px;}
+  .chevron{font-size:11px;color:var(--ink-soft);transition:transform .15s;}
+  .coll-item.expanded .chevron{transform:rotate(90deg);}
+
+  .checklist-row{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap;}
+  .checklist-row label{font-size:12.5px;color:var(--ink-soft);display:flex;align-items:center;gap:5px;}
+
+  .status-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em;}
+  .status-locked{background:#E3E0D6;color:var(--ink-soft);}
+  .status-learning{background:#F3E6C8;color:#8A6A20;}
+  .status-can{background:#DCE6DA;color:var(--moss-deep);}
+  .status-mastered{background:#F0DCD0;color:var(--clay);}
+
+  .subtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1.5px solid var(--paper-line);padding-bottom:12px;}
+  .subtab{
+    font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:20px;border:1.5px solid var(--paper-line);
+    background:#fff;color:var(--ink-soft);cursor:pointer;
+  }
+  .subtab.active{background:var(--ink);color:var(--card);border-color:var(--ink);}
+  .new-sub-row{display:flex;gap:6px;align-items:center;}
+  .new-sub-row input{min-width:150px;font-size:12.5px;padding:6px 9px;}
+  .new-sub-row button{padding:6px 12px;font-size:12px;}
+
+  .check-line{display:flex;align-items:center;gap:9px;width:100%;}
+  .check-line input[type=checkbox]{width:16px;height:16px;accent-color:var(--teal);cursor:pointer;flex-shrink:0;}
+  .check-line span.txt{flex:1;font-size:14px;}
+  .check-line span.txt.done{text-decoration:line-through;color:var(--ink-soft);}
+
+  select{-webkit-appearance:none;appearance:none;background:#fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="%235A6478"><path d="M5 7l5 5 5-5z"/></svg>') no-repeat right 8px center;padding-right:28px;}
+
+  ::selection{background:var(--gold);color:#fff;}
+  @media (max-width:600px){
+    .wrap{padding:18px 12px 40px;}
+    header.top{flex-direction:column;align-items:flex-start;gap:4px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Personal Journal</h1>
+    <div class="top-right">
+      <span class="date" id="todayLabel"></span>
+      <div class="backup-row">
+        <button id="exportBtn">⬇ Save Backup</button>
+        <button id="importBtn">⬆ Load Backup</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none">
+      </div>
+      <div class="backup-msg" id="backupMsg"></div>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-c="journal">Journal</div>
+    <div class="tab" data-c="dreams">My Biggest Dream</div>
+    <div class="tab" data-c="places">Places to Visit</div>
+    <div class="tab" data-c="skills">Skills to Master</div>
+    <div class="tab" data-c="daily">Daily Targets</div>
+    <div class="tab" data-c="income">Side Income</div>
+    <div class="tab" data-c="monthly">Monthly Achievements</div>
+  </div>
+
+  <div class="panel" id="panel"><div class="empty">Loading...</div></div>
+</div>
+
+<script>
+/* Offline storage shim — mirrors the window.storage interface but persists
+   to this device's localStorage instead of the cloud, so the app works
+   fully offline once added to the Home Screen. */
+const STORE_PREFIX = 'personal_journal_';
+window.storage = {
+  async get(key){
+    const raw = localStorage.getItem(STORE_PREFIX+key);
+    if(raw === null) throw new Error('not found');
+    return {key, value: raw, shared:false};
+  },
+  async set(key, value){
+    localStorage.setItem(STORE_PREFIX+key, value);
+    return {key, value, shared:false};
+  },
+  async delete(key){
+    localStorage.removeItem(STORE_PREFIX+key);
+    return {key, deleted:true, shared:false};
+  },
+  async list(prefix){
+    const keys = Object.keys(localStorage)
+      .filter(k=>k.startsWith(STORE_PREFIX+(prefix||'')))
+      .map(k=>k.slice(STORE_PREFIX.length));
+    return {keys, prefix, shared:false};
+  }
+};
+
+const DATA_KEYS = ['journal','dreams','places','skills','income','monthly','daily'];
+
+function exportBackup(){
+  const bundle = {};
+  DATA_KEYS.forEach(k=>{
+    const raw = localStorage.getItem(STORE_PREFIX+k);
+    if(raw !== null) bundle[k] = JSON.parse(raw);
+  });
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `personal-journal-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showBackupMsg('Backup file downloaded.');
+}
+
+function importBackup(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const bundle = JSON.parse(reader.result);
+      DATA_KEYS.forEach(k=>{
+        if(bundle[k] !== undefined){
+          localStorage.setItem(STORE_PREFIX+k, JSON.stringify(bundle[k]));
+        }
+      });
+      showBackupMsg('Backup restored. Reloading...');
+      setTimeout(()=>location.reload(), 700);
+    }catch(e){
+      showBackupMsg('Could not read that file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+function showBackupMsg(msg){
+  const el = document.getElementById('backupMsg');
+  el.textContent = msg;
+  setTimeout(()=>{ if(el.textContent===msg) el.textContent=''; }, 4000);
+}
+
+let state = { journal:[], dreams:[], places:[], skills:[], income:[], monthly:[], daily:[] };
+let active = "journal";
+let subActiveIncome = null;
+let subActiveMonthly = null;
+let subActiveDaily = null;
+let expandedDreams = new Set();
+let expandedPlaces = new Set();
+let expandedSkills = new Set();
+
+function todayStr(){ return new Date().toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); }
+function dateShort(){ return new Date().toISOString().slice(0,10); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s||''; return d.innerHTML; }
+
+async function loadAll(){
+  const keys = ['journal','dreams','places','skills','income','monthly','daily'];
+  for(const k of keys){
+    try{ const r = await window.storage.get(k, false); if(r && r.value) state[k] = JSON.parse(r.value); }catch(e){}
+  }
+  if(state.income.length) subActiveIncome = state.income[0].id;
+  if(state.monthly.length) subActiveMonthly = state.monthly[0].id;
+  if(state.daily.length) subActiveDaily = state.daily[0].id;
+
+  // migrate old Indonesian status values from earlier version, if present
+  const placeMap = {sudah:'done', belum:'pending', bareng:'together'};
+  state.places.forEach(p=>{
+    if(placeMap[p.status]) p.status = placeMap[p.status];
+    if(placeMap[p.tripType]) p.tripType = placeMap[p.tripType];
+  });
+  const skillMap = {terkunci:'locked', sedang:'learning', bisa:'can', mahir:'mastered'};
+  state.skills.forEach(s=>{
+    if(skillMap[s.status]) s.status = skillMap[s.status];
+  });
+}
+async function save(key){
+  try{ await window.storage.set(key, JSON.stringify(state[key]), false); }catch(e){ console.error('save failed', key, e); }
+}
+
+function render(){
+  document.getElementById('todayLabel').textContent = todayStr();
+  const panel = document.getElementById('panel');
+  if(active==='journal') renderJournal(panel);
+  else if(active==='dreams') renderDreams(panel);
+  else if(active==='places') renderPlaces(panel);
+  else if(active==='skills') renderSkills(panel);
+  else if(active==='daily') renderDaily(panel);
+  else if(active==='income') renderIncome(panel);
+  else if(active==='monthly') renderMonthly(panel);
+}
+
+/* ---------- JOURNAL ---------- */
+function renderJournal(panel){
+  let html = `<h2>Journal</h2><div class="sub">Today's notes — what happened, how it felt.</div>`;
+  html += `<div class="add-block">
+      <input type="text" id="jTitle" placeholder="Title...">
+      <div style="height:8px"></div>
+      <textarea id="jContent" placeholder="Write today's notes..."></textarea>
+      <div style="height:10px"></div>
+      <button id="jAddBtn">Add Entry</button>
+    </div>`;
+  html += `<div id="entries">`;
+  if(state.journal.length===0){ html += `<div class="empty">No entries yet.</div>`; }
+  else{
+    const sorted = [...state.journal].sort((a,b)=>b.date.localeCompare(a.date));
+    for(const it of sorted){
+      html += `<div class="entry">
+        <div class="meta"><span>${it.date}</span><button class="ghost" data-del="${it.id}">Delete</button></div>
+        <div class="etitle">${escapeHtml(it.title)}</div>
+        <div class="content">${escapeHtml(it.content)}</div>
+      </div>`;
+    }
+  }
+  html += `</div>`;
+  panel.innerHTML = html;
+
+  document.getElementById('jAddBtn').onclick = async ()=>{
+    const title = document.getElementById('jTitle').value.trim();
+    const content = document.getElementById('jContent').value.trim();
+    if(!content) return;
+    state.journal.push({id:uid(), title: title || '(untitled)', content, date:dateShort()});
+    await save('journal'); render();
+  };
+  panel.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async ()=>{ state.journal = state.journal.filter(x=>x.id!==b.getAttribute('data-del')); await save('journal'); render(); };
+  });
+}
+
+/* ---------- DREAMS (grid, expandable) ---------- */
+function renderDreams(panel){
+  let html = `<h2>My Biggest Dream</h2><div class="sub">Big dreams. Click a card to add or view your plan for getting there — leave it empty if you don't have one yet.</div>`;
+  html += `<div class="add-block">
+      <textarea id="dText" placeholder="Write a big dream..." style="min-height:36px"></textarea>
+      <div style="height:10px"></div>
+      <button id="dAddBtn">Add Dream</button>
+    </div>`;
+  if(state.dreams.length===0){ html += `<div class="empty">No dreams recorded yet.</div>`; }
+  else{
+    html += `<div class="dream-grid">`;
+    for(const d of state.dreams){
+      const exp = expandedDreams.has(d.id);
+      html += `<div class="dream-card ${exp?'expanded':''}" data-card="${d.id}">
+        <button class="del-x" data-del="${d.id}">✕</button>
+        <div class="icon">✦</div>
+        <div class="head-row"><div class="name">${escapeHtml(d.text)}</div></div>
+        ${!exp ? `<div class="hint">tap to open</div>` : ''}
+        <div class="body">
+          <label style="font-size:12px;color:var(--ink-soft)">Steps / tips to achieve it:</label>
+          <div style="height:6px"></div>
+          <textarea data-tips="${d.id}" placeholder="Steps or tips (optional)...">${escapeHtml(d.tips)}</textarea>
+        </div>
+      </div>`;
+    }
+    html += `</div>`;
+  }
+  panel.innerHTML = html;
+
+  document.getElementById('dAddBtn').onclick = async ()=>{
+    const val = document.getElementById('dText').value.trim();
+    if(!val) return;
+    state.dreams.push({id:uid(), text:val, tips:''});
+    await save('dreams'); render();
+  };
+  panel.querySelectorAll('.dream-card').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('[data-del]') || e.target.closest('textarea')) return;
+      const id = card.getAttribute('data-card');
+      if(expandedDreams.has(id)) expandedDreams.delete(id); else expandedDreams.add(id);
+      render();
+    });
+  });
+  panel.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async (e)=>{
+      e.stopPropagation();
+      const id = b.getAttribute('data-del');
+      state.dreams = state.dreams.filter(x=>x.id!==id);
+      expandedDreams.delete(id);
+      await save('dreams'); render();
+    };
+  });
+  panel.querySelectorAll('[data-tips]').forEach(t=>{
+    t.onblur = async ()=>{
+      const d = state.dreams.find(x=>x.id===t.getAttribute('data-tips'));
+      d.tips = t.value; await save('dreams');
+    };
+  });
+}
+
+/* ---------- PLACES (collapsible notes) ---------- */
+function renderPlaces(panel){
+  let html = `<h2>Places to Visit</h2><div class="sub">Cities, countries, or anywhere else. Check off when it's done, and note whether it was a solo trip.</div>`;
+  html += `<div class="add-block">
+      <input type="text" id="pName" placeholder="Place name (city/country/other)...">
+      <div style="height:10px"></div>
+      <button id="pAddBtn">Add Place</button>
+    </div>`;
+  if(state.places.length===0){ html += `<div class="empty">No places recorded yet.</div>`; }
+  else{
+    for(const p of state.places){
+      const exp = expandedPlaces.has(p.id);
+      html += `<div class="coll-item ${exp?'expanded':''}">
+        <div class="coll-header" data-toggle="${p.id}">
+          <div class="right" style="gap:12px">
+            <span class="chevron">▶</span>
+            <span class="name">${escapeHtml(p.name)}</span>
+            ${p.status==='done' ? `<span class="status-badge status-can">Visited${p.tripType?' · '+(p.tripType==='solo'?'Solo':'With others'):''}</span>` : `<span class="status-badge status-locked">Not yet</span>`}
+          </div>
+          <button class="ghost" data-del="${p.id}" onclick="event.stopPropagation()">Delete</button>
+        </div>
+        <div class="coll-body">
+          <div class="checklist-row" style="margin-top:0">
+            <label><input type="checkbox" data-visited="${p.id}" ${p.status==='done'?'checked':''}> Visited</label>
+            ${p.status==='done' ? `
+            <label><input type="radio" name="trip-${p.id}" data-trip="${p.id}" value="solo" ${p.tripType==='solo'?'checked':''}> Solo trip</label>
+            <label><input type="radio" name="trip-${p.id}" data-trip="${p.id}" value="together" ${p.tripType==='together'?'checked':''}> With others</label>
+            ` : ''}
+          </div>
+          <div style="height:10px"></div>
+          <textarea data-notes="${p.id}" placeholder="Small notes — what you want to do, spots you want to visit...">${escapeHtml(p.notes)}</textarea>
+        </div>
+      </div>`;
+    }
+  }
+  panel.innerHTML = html;
+
+  document.getElementById('pAddBtn').onclick = async ()=>{
+    const val = document.getElementById('pName').value.trim();
+    if(!val) return;
+    state.places.push({id:uid(), name:val, status:'pending', tripType:null, notes:''});
+    await save('places'); render();
+  };
+  panel.querySelectorAll('[data-toggle]').forEach(h=>{
+    h.onclick = ()=>{
+      const id = h.getAttribute('data-toggle');
+      if(expandedPlaces.has(id)) expandedPlaces.delete(id); else expandedPlaces.add(id);
+      render();
+    };
+  });
+  panel.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async ()=>{ state.places = state.places.filter(x=>x.id!==b.getAttribute('data-del')); await save('places'); render(); };
+  });
+  panel.querySelectorAll('[data-visited]').forEach(cb=>{
+    cb.onclick = (e)=>e.stopPropagation();
+    cb.onchange = async ()=>{
+      const p = state.places.find(x=>x.id===cb.getAttribute('data-visited'));
+      p.status = cb.checked ? 'done' : 'pending';
+      if(!cb.checked) p.tripType = null;
+      await save('places'); render();
+    };
+  });
+  panel.querySelectorAll('[data-trip]').forEach(r=>{
+    r.onclick = (e)=>e.stopPropagation();
+    r.onchange = async ()=>{
+      const p = state.places.find(x=>x.id===r.getAttribute('data-trip'));
+      p.tripType = r.value;
+      await save('places');
+    };
+  });
+  panel.querySelectorAll('[data-notes]').forEach(t=>{
+    t.onclick = (e)=>e.stopPropagation();
+    t.onblur = async ()=>{
+      const p = state.places.find(x=>x.id===t.getAttribute('data-notes'));
+      p.notes = t.value; await save('places');
+    };
+  });
+}
+
+/* ---------- SKILLS (collapsible, header shows name + progress only) ---------- */
+const SKILL_LABELS = {locked:'Not Started', learning:'Learning', can:'Can Do', mastered:'Mastered'};
+function renderSkills(panel){
+  let html = `<h2>Skills to Master</h2><div class="sub">Track your progress on each skill — from not started to mastered.</div>`;
+  html += `<div class="add-block">
+      <input type="text" id="sName" placeholder="Skill name...">
+      <div style="height:10px"></div>
+      <button id="sAddBtn">Add Skill</button>
+    </div>`;
+  if(state.skills.length===0){ html += `<div class="empty">No skills recorded yet.</div>`; }
+  else{
+    for(const s of state.skills){
+      const exp = expandedSkills.has(s.id);
+      html += `<div class="coll-item ${exp?'expanded':''}">
+        <div class="coll-header" data-toggle="${s.id}">
+          <div class="right" style="gap:12px">
+            <span class="chevron">▶</span>
+            <span class="name">${escapeHtml(s.name)}</span>
+            <span class="status-badge status-${s.status}">${SKILL_LABELS[s.status]}</span>
+          </div>
+          <button class="ghost" data-del="${s.id}" onclick="event.stopPropagation()">Delete</button>
+        </div>
+        <div class="coll-body">
+          <div class="checklist-row" style="margin-top:0">
+            <select data-status="${s.id}">
+              <option value="locked" ${s.status==='locked'?'selected':''}>Not Started</option>
+              <option value="learning" ${s.status==='learning'?'selected':''}>Learning</option>
+              <option value="can" ${s.status==='can'?'selected':''}>Can Do</option>
+              <option value="mastered" ${s.status==='mastered'?'selected':''}>Mastered</option>
+            </select>
+          </div>
+          <div style="height:10px"></div>
+          <textarea data-notes="${s.id}" placeholder="Progress notes — how far you've gotten, what you can already do...">${escapeHtml(s.notes)}</textarea>
+        </div>
+      </div>`;
+    }
+  }
+  panel.innerHTML = html;
+
+  document.getElementById('sAddBtn').onclick = async ()=>{
+    const val = document.getElementById('sName').value.trim();
+    if(!val) return;
+    state.skills.push({id:uid(), name:val, status:'locked', notes:''});
+    await save('skills'); render();
+  };
+  panel.querySelectorAll('[data-toggle]').forEach(h=>{
+    h.onclick = ()=>{
+      const id = h.getAttribute('data-toggle');
+      if(expandedSkills.has(id)) expandedSkills.delete(id); else expandedSkills.add(id);
+      render();
+    };
+  });
+  panel.querySelectorAll('[data-del]').forEach(b=>{
+    b.onclick = async ()=>{ state.skills = state.skills.filter(x=>x.id!==b.getAttribute('data-del')); await save('skills'); render(); };
+  });
+  panel.querySelectorAll('[data-status]').forEach(sel=>{
+    sel.onclick = (e)=>e.stopPropagation();
+    sel.onchange = async ()=>{
+      const s = state.skills.find(x=>x.id===sel.getAttribute('data-status'));
+      s.status = sel.value; await save('skills'); render();
+    };
+  });
+  panel.querySelectorAll('[data-notes]').forEach(t=>{
+    t.onclick = (e)=>e.stopPropagation();
+    t.onblur = async ()=>{
+      const s = state.skills.find(x=>x.id===t.getAttribute('data-notes'));
+      s.notes = t.value; await save('skills');
+    };
+  });
+}
+
+/* ---------- DAILY TARGETS (sub-tabs per date, checkbox + strikethrough) ---------- */
+function renderDaily(panel){
+  let html = `<h2>Daily Targets</h2><div class="sub">Add a date, then list what you want to get done that day. Check items off as you go.</div>`;
+  html += `<div class="subtabs" id="dailySubtabs">`;
+  state.daily.forEach(dt=>{
+    html += `<div class="subtab ${dt.id===subActiveDaily?'active':''}" data-sub="${dt.id}">${escapeHtml(dt.label)}</div>`;
+  });
+  html += `<div class="new-sub-row"><input type="text" id="newDailyLabel" placeholder="dd-mm-yyyy"><button id="addDailyBtn">+ Add Date</button></div>`;
+  html += `</div>`;
+
+  const dt = state.daily.find(x=>x.id===subActiveDaily);
+  if(!dt){
+    html += `<div class="empty">No dates added yet. Add one using the button above.</div>`;
+    panel.innerHTML = html;
+  }else{
+    html += `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn-remove" data-deldate="${dt.id}">Delete "${escapeHtml(dt.label)}"</button></div>`;
+    html += `<div class="add-block">
+        <textarea id="diText" placeholder="New target for ${escapeHtml(dt.label)}..." style="min-height:36px"></textarea>
+        <div style="height:10px"></div>
+        <button id="diAddBtn">Add Target</button>
+      </div>`;
+    if(dt.items.length===0){ html += `<div class="empty">No targets for this date yet.</div>`; }
+    else{
+      for(const it of dt.items){
+        html += `<div class="entry">
+          <div class="check-line">
+            <input type="checkbox" data-idone="${it.id}" ${it.done?'checked':''}>
+            <span class="txt ${it.done?'done':''}">${escapeHtml(it.text)}</span>
+            <button class="ghost" data-idel="${it.id}">Delete</button>
+          </div>
+        </div>`;
+      }
+    }
+    panel.innerHTML = html;
+
+    panel.querySelector('[data-deldate]').onclick = async ()=>{
+      state.daily = state.daily.filter(x=>x.id!==dt.id);
+      subActiveDaily = state.daily.length ? state.daily[0].id : null;
+      await save('daily'); render();
+    };
+    document.getElementById('diAddBtn').onclick = async ()=>{
+      const val = document.getElementById('diText').value.trim();
+      if(!val) return;
+      dt.items.push({id:uid(), text:val, done:false});
+      await save('daily'); render();
+    };
+    panel.querySelectorAll('[data-idone]').forEach(cb=>{
+      cb.onchange = async ()=>{
+        const it = dt.items.find(x=>x.id===cb.getAttribute('data-idone'));
+        it.done = cb.checked; await save('daily'); render();
+      };
+    });
+    panel.querySelectorAll('[data-idel]').forEach(b=>{
+      b.onclick = async ()=>{
+        dt.items = dt.items.filter(x=>x.id!==b.getAttribute('data-idel'));
+        await save('daily'); render();
+      };
+    });
+  }
+
+  panel.querySelectorAll('[data-sub]').forEach(st=>{
+    st.onclick = ()=>{ subActiveDaily = st.getAttribute('data-sub'); render(); };
+  });
+  document.getElementById('addDailyBtn').onclick = async ()=>{
+    const inp = document.getElementById('newDailyLabel');
+    const label = inp.value.trim();
+    if(!label) return;
+    const nd = {id:uid(), label, items:[]};
+    state.daily.push(nd);
+    subActiveDaily = nd.id;
+    await save('daily'); render();
+  };
+}
+
+/* ---------- SIDE INCOME (sub-tabs per activity) ---------- */
+function renderIncome(panel){
+  let html = `<h2>Side Income Targets</h2><div class="sub">Each activity (affiliate, microstock, freelance, etc.) gets its own target tab.</div>`;
+  html += `<div class="subtabs" id="incomeSubtabs">`;
+  state.income.forEach(a=>{
+    html += `<div class="subtab ${a.id===subActiveIncome?'active':''}" data-sub="${a.id}">${escapeHtml(a.name)}</div>`;
+  });
+  html += `<div class="new-sub-row"><input type="text" id="newIncomeName" placeholder="New activity..."><button id="addIncomeBtn">+ Add</button></div>`;
+  html += `</div>`;
+
+  const act = state.income.find(a=>a.id===subActiveIncome);
+  if(!act){
+    html += `<div class="empty">No side income activities yet. Add one using the button above.</div>`;
+    panel.innerHTML = html;
+  }else{
+    html += `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn-remove" data-delact="${act.id}">Delete "${escapeHtml(act.name)}"</button></div>`;
+    html += `<div class="add-block">
+        <textarea id="itText" placeholder="New target for ${escapeHtml(act.name)}..." style="min-height:36px"></textarea>
+        <div style="height:10px"></div>
+        <button id="itAddBtn">Add Target</button>
+      </div>`;
+    if(act.targets.length===0){ html += `<div class="empty">No targets for this activity yet.</div>`; }
+    else{
+      const sorted = [...act.targets].sort((a,b)=>b.date.localeCompare(a.date));
+      for(const t of sorted){
+        html += `<div class="entry">
+          <div class="check-line">
+            <input type="checkbox" data-tdone="${t.id}" ${t.done?'checked':''}>
+            <span class="txt ${t.done?'done':''}">${escapeHtml(t.text)}</span>
+            <button class="ghost" data-tdel="${t.id}">Delete</button>
+          </div>
+          <div class="meta" style="margin-top:4px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-soft)">${t.date}</div>
+        </div>`;
+      }
+    }
+    panel.innerHTML = html;
+
+    panel.querySelector('[data-delact]').onclick = async ()=>{
+      state.income = state.income.filter(a=>a.id!==act.id);
+      subActiveIncome = state.income.length ? state.income[0].id : null;
+      await save('income'); render();
+    };
+    document.getElementById('itAddBtn').onclick = async ()=>{
+      const val = document.getElementById('itText').value.trim();
+      if(!val) return;
+      act.targets.push({id:uid(), text:val, done:false, date:dateShort()});
+      await save('income'); render();
+    };
+    panel.querySelectorAll('[data-tdone]').forEach(cb=>{
+      cb.onchange = async ()=>{
+        const t = act.targets.find(x=>x.id===cb.getAttribute('data-tdone'));
+        t.done = cb.checked; await save('income'); render();
+      };
+    });
+    panel.querySelectorAll('[data-tdel]').forEach(b=>{
+      b.onclick = async ()=>{
+        act.targets = act.targets.filter(x=>x.id!==b.getAttribute('data-tdel'));
+        await save('income'); render();
+      };
+    });
+  }
+
+  panel.querySelectorAll('[data-sub]').forEach(st=>{
+    st.onclick = ()=>{ subActiveIncome = st.getAttribute('data-sub'); render(); };
+  });
+  document.getElementById('addIncomeBtn').onclick = async ()=>{
+    const inp = document.getElementById('newIncomeName');
+    const name = inp.value.trim();
+    if(!name) return;
+    const na = {id:uid(), name, targets:[]};
+    state.income.push(na);
+    subActiveIncome = na.id;
+    await save('income'); render();
+  };
+}
+
+/* ---------- MONTHLY ACHIEVEMENTS (sub-tabs per month) ---------- */
+function renderMonthly(panel){
+  let html = `<h2>Monthly Achievements</h2><div class="sub">What you accomplished each month.</div>`;
+  html += `<div class="subtabs" id="monthlySubtabs">`;
+  state.monthly.forEach(m=>{
+    html += `<div class="subtab ${m.id===subActiveMonthly?'active':''}" data-sub="${m.id}">${escapeHtml(m.label)}</div>`;
+  });
+  html += `<div class="new-sub-row"><input type="text" id="newMonthName" placeholder="e.g. January 2026"><button id="addMonthBtn">+ Add Month</button></div>`;
+  html += `</div>`;
+
+  const mo = state.monthly.find(m=>m.id===subActiveMonthly);
+  if(!mo){
+    html += `<div class="empty">No months added yet. Add one using the button above.</div>`;
+    panel.innerHTML = html;
+  }else{
+    html += `<div style="display:flex;justify-content:flex-end;margin-bottom:10px"><button class="btn-remove" data-delmonth="${mo.id}">Delete "${escapeHtml(mo.label)}"</button></div>`;
+    html += `<div class="add-block">
+        <textarea id="meText" placeholder="What did you accomplish in ${escapeHtml(mo.label)}..." style="min-height:36px"></textarea>
+        <div style="height:10px"></div>
+        <button id="meAddBtn">Add Achievement</button>
+      </div>`;
+    if(mo.entries.length===0){ html += `<div class="empty">No achievements recorded for this month yet.</div>`; }
+    else{
+      const sorted = [...mo.entries].sort((a,b)=>b.date.localeCompare(a.date));
+      for(const e of sorted){
+        html += `<div class="entry">
+          <div class="meta"><span>${e.date}</span><button class="ghost" data-edel="${e.id}">Delete</button></div>
+          <div class="content">${escapeHtml(e.text)}</div>
+        </div>`;
+      }
+    }
+    panel.innerHTML = html;
+
+    panel.querySelector('[data-delmonth]').onclick = async ()=>{
+      state.monthly = state.monthly.filter(m=>m.id!==mo.id);
+      subActiveMonthly = state.monthly.length ? state.monthly[0].id : null;
+      await save('monthly'); render();
+    };
+    document.getElementById('meAddBtn').onclick = async ()=>{
+      const val = document.getElementById('meText').value.trim();
+      if(!val) return;
+      mo.entries.push({id:uid(), text:val, date:dateShort()});
+      await save('monthly'); render();
+    };
+    panel.querySelectorAll('[data-edel]').forEach(b=>{
+      b.onclick = async ()=>{
+        mo.entries = mo.entries.filter(x=>x.id!==b.getAttribute('data-edel'));
+        await save('monthly'); render();
+      };
+    });
+  }
+
+  panel.querySelectorAll('[data-sub]').forEach(st=>{
+    st.onclick = ()=>{ subActiveMonthly = st.getAttribute('data-sub'); render(); };
+  });
+  document.getElementById('addMonthBtn').onclick = async ()=>{
+    const inp = document.getElementById('newMonthName');
+    const label = inp.value.trim();
+    if(!label) return;
+    const nm = {id:uid(), label, entries:[]};
+    state.monthly.push(nm);
+    subActiveMonthly = nm.id;
+    await save('monthly'); render();
+  };
+}
+
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const t = e.target.closest('.tab');
+  if(!t) return;
+  active = t.getAttribute('data-c');
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  render();
+});
+
+document.getElementById('exportBtn').onclick = exportBackup;
+document.getElementById('importBtn').onclick = () => document.getElementById('importFile').click();
+document.getElementById('importFile').onchange = (e) => {
+  if(e.target.files[0]) importBackup(e.target.files[0]);
+};
+
+(async ()=>{
+  await loadAll();
+  render();
+})();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
